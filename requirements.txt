@@ -1,0 +1,11 @@
+# Core application
+streamlit
+pandas
+matplotlib
+
+# Data collection
+requests
+beautifulsoup4
+
+# Testing
+pytest

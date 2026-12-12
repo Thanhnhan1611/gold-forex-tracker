@@ -6,7 +6,8 @@ All timestamps are stored as ISO-8601 strings.
 
 from pathlib import Path
 import sqlite3
-from typing import Any
+from contextlib import contextmanager
+from typing import Any, Iterator
 
 import pandas as pd
 
@@ -43,9 +44,23 @@ def get_connection() -> sqlite3.Connection:
     return connection
 
 
+@contextmanager
+def db_connection() -> Iterator[sqlite3.Connection]:
+    """Provide a connection that always commits/rolls back and closes."""
+    connection = get_connection()
+    try:
+        yield connection
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
 def initialize_database() -> None:
     """Create the database and required tables."""
-    with get_connection():
+    with db_connection():
         pass
 
 
@@ -75,7 +90,7 @@ def get_market_data(
     if limit:
         query += " LIMIT ?"
         params.append(int(limit))
-    with get_connection() as connection:
+    with db_connection() as connection:
         rows = connection.execute(query, params).fetchall()
     return pd.DataFrame([dict(row) for row in rows])
 

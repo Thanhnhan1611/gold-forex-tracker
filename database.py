@@ -124,7 +124,7 @@ def add_market_data(
         raise ValueError("Mã, tên, nguồn và thời điểm là bắt buộc.")
     if values[3] <= 0:
         raise ValueError("Giá phải lớn hơn 0.")
-    with get_connection() as connection:
+    with db_connection() as connection:
         cursor = connection.execute(
             """INSERT INTO market_data
             (asset_type, symbol, name, price, unit, currency, source, observed_at, note)
@@ -151,7 +151,7 @@ def update_market_data(record_id: int, **fields: Any) -> None:
             raise ValueError("asset_type phải là GOLD hoặc FX.")
     assignments = ", ".join(f"{column} = ?" for column in updates)
     values = list(updates.values()) + [int(record_id)]
-    with get_connection() as connection:
+    with db_connection() as connection:
         cursor = connection.execute(
             f"UPDATE market_data SET {assignments} WHERE id = ?", values
         )
@@ -161,7 +161,7 @@ def update_market_data(record_id: int, **fields: Any) -> None:
 
 def delete_market_data(record_id: int) -> None:
     """Delete one observation by its ID."""
-    with get_connection() as connection:
+    with db_connection() as connection:
         cursor = connection.execute(
             "DELETE FROM market_data WHERE id = ?", (int(record_id),)
         )
@@ -177,12 +177,12 @@ def get_distinct_symbols(asset_type: str | None = None) -> list[str]:
         query += " WHERE asset_type = ?"
         params = (asset_type,)
     query += " ORDER BY symbol"
-    with get_connection() as connection:
+    with db_connection() as connection:
         rows = connection.execute(query, params).fetchall()
     return [str(row["symbol"]) for row in rows]
 
 
 def get_record_count() -> int:
-    with get_connection() as connection:
+    with db_connection() as connection:
         row = connection.execute("SELECT COUNT(*) AS total FROM market_data").fetchone()
     return int(row["total"])

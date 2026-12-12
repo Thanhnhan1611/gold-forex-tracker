@@ -186,7 +186,7 @@ def sidebar_controls(data):
 
 def render_overview(data):
     st.markdown(
-        '<div class="hero"><div class="eyebrow">MARKET INTELLIGENCE · LIVE WORKSPACE</div>'
+        '<div class="hero"><div class="eyebrow">MARKET INTELLIGENCE · WORKSPACE</div>'
         '<div class="hero-title">Gold & Forex Tracker</div>'
         '<div class="hero-sub">Theo dõi biến động vàng và tỷ giá ngoại tệ — '
         'tập trung dữ liệu, phân tích và ra quyết định.</div></div>',
@@ -314,7 +314,9 @@ def render_data_page(data):
             unit = col5.text_input("Đơn vị", placeholder="lượng / 1 USD")
             currency = col6.selectbox("Đồng tiền", ["VND", "USD", "EUR", "JPY", "CNY", "GBP", "SGD"])
             source = st.text_input("Nguồn dữ liệu *", placeholder="Tên website/API hoặc nhập thủ công")
-            observed = st.datetime_input("Thời điểm quan sát", value=datetime.now().replace(second=0, microsecond=0))
+            observed_date = st.date_input("Ngày quan sát", value=date.today())
+            observed_time = st.time_input("Giờ quan sát", value=datetime.now().time().replace(second=0, microsecond=0))
+            observed = datetime.combine(observed_date, observed_time)
             note = st.text_input("Ghi chú", placeholder="Ví dụ: giá mua vào / bán ra")
             submitted = st.form_submit_button("Lưu quan sát", type="primary", use_container_width=True)
             if submitted:
@@ -348,7 +350,9 @@ def render_data_page(data):
                 e_currency = e6.selectbox("Đồng tiền", currencies, index=currencies.index(current_currency) if current_currency in currencies else 0)
                 e_source = st.text_input("Nguồn", value=str(row["source"]))
                 current_dt = row["observed_at"].to_pydatetime()
-                e_observed = st.datetime_input("Thời điểm", value=current_dt)
+                e_observed_date = st.date_input("Ngày", value=current_dt.date())
+                e_observed_time = st.time_input("Giờ", value=current_dt.time().replace(second=0, microsecond=0))
+                e_observed = datetime.combine(e_observed_date, e_observed_time)
                 e_note = st.text_input("Ghi chú", value=str(row.get("note", "")))
                 update = st.form_submit_button("Cập nhật bản ghi", type="primary")
                 if update:

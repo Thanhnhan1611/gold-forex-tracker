@@ -1,11 +1,11 @@
-# Core application
-streamlit
-pandas
-matplotlib
+# Dashboard
+streamlit>=1.36
+pandas>=2.0
+plotly>=5.20
 
 # Data collection
-requests
-beautifulsoup4
+requests>=2.31
+beautifulsoup4>=4.12
 
 # Testing
-pytest
+pytest>=8.0

@@ -1,27 +1,91 @@
 # Gold & Forex Tracker
 
-Ứng dụng Python theo dõi tỷ giá ngoại tệ và giá vàng, lưu trữ dữ liệu bằng SQLite, xử lý bằng Pandas và trực quan hóa với Streamlit.
+Ứng dụng Python theo dõi giá vàng và tỷ giá ngoại tệ, lưu trữ quan sát thị trường bằng SQLite, xử lý bằng Pandas và trực quan hóa bằng Streamlit + Plotly.
 
-> **Trạng thái:** Repository đã được khởi tạo cấu trúc nền tảng. Các module nghiệp vụ sẽ được triển khai sau khi nhóm thống nhất và xác minh nguồn dữ liệu.
+## Trạng thái triển khai
 
-## Mục tiêu
+- **Dashboard (Nhân):** giao diện dark-finance, tổng quan, bảng giá, biểu đồ lịch sử, thống kê, lọc dữ liệu, CRUD và xuất CSV.
+- **Database layer:** SQLite repository với bảng `market_data`, CRUD và truy vấn theo nhóm tài sản/mã/thời gian.
+- **Processing layer:** chuẩn hóa kiểu dữ liệu, lọc và tính thống kê mô tả.
+- **Crawler:** cần được hoàn thiện/tích hợp theo nguồn dữ liệu được nhóm xác minh.
 
-- Thu thập tỷ giá ngoại tệ và giá vàng từ nguồn công khai có thể kiểm chứng.
-- Lưu lịch sử dữ liệu trong SQLite.
-- Làm sạch, lọc và phân tích dữ liệu bằng Pandas.
-- Trực quan hóa biến động bằng Matplotlib/Streamlit.
-- Cung cấp dashboard và chức năng quản lý dữ liệu.
+## Công nghệ
 
-## Công nghệ dự kiến
+Python 3.10+, Streamlit, Pandas, Plotly, SQLite, Requests, BeautifulSoup4, Pytest.
 
-- Python
-- Requests, BeautifulSoup4
-- Pandas
-- SQLite (`sqlite3`)
-- Matplotlib
-- Streamlit
+## Cài đặt
 
-## Cấu trúc dự án
+```bash
+python -m venv .venv
+```
+
+Windows PowerShell:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+Cài dependencies:
+
+```bash
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+## Chạy ứng dụng
+
+```bash
+streamlit run app.py
+```
+
+Mở URL local mà Streamlit in ra trong terminal (thường là `http://localhost:8501`).
+
+## Chạy kiểm thử
+
+```bash
+python -m pytest -q
+```
+
+## Data contract — giao diện tích hợp giữa các thành viên
+
+Mọi quan sát được lưu trong bảng `market_data` với các trường:
+
+| Trường | Ý nghĩa |
+|---|---|
+| `id` | Khóa chính tự tăng |
+| `asset_type` | `GOLD` hoặc `FX` |
+| `symbol` | Mã chuẩn, ví dụ `XAU_SJC`, `USD_VND` |
+| `name` | Tên hiển thị |
+| `price` | Giá trị số dương |
+| `unit` | Đơn vị niêm yết |
+| `currency` | Đồng tiền định giá |
+| `source` | Nguồn dữ liệu bắt buộc |
+| `observed_at` | Thời điểm quan sát dạng ISO-8601 |
+| `note` | Ghi chú tùy chọn |
+
+### Hàm giao tiếp chính
+
+- `database.initialize_database()`
+- `database.get_market_data(asset_type=None, symbol=None, start_date=None, end_date=None, limit=None)`
+- `database.add_market_data(asset_type, symbol, name, price, unit, currency, source, observed_at, note="")`
+- `database.update_market_data(record_id, **fields)`
+- `database.delete_market_data(record_id)`
+- `processor.prepare_market_data(data)`
+- `processor.filter_market_data(data, asset_type="ALL", symbol="ALL", start_date=None, end_date=None)`
+- `processor.calculate_summary(data)`
+- `processor.latest_by_symbol(data)`
+
+**Lưu ý tích hợp:** thành viên crawler/processor cần ghi dữ liệu vào đúng schema hoặc gọi `database.add_market_data()`. Không viết SQL trong `app.py`.
+
+## Tính toàn vẹn dữ liệu
+
+- Không tạo dữ liệu giả để hiển thị như giá thị trường thực.
+- Mỗi quan sát cần lưu nguồn và thời điểm thu thập.
+- Nếu nguồn chỉ cung cấp giá hiện tại, lịch sử chỉ phản ánh các lần thu thập thực tế.
+- Bản ghi nhập thủ công phải ghi rõ nguồn/ghi chú để phân biệt với dữ liệu crawler.
+- Không commit API key, mật khẩu hoặc tệp database chứa dữ liệu cá nhân.
+
+## Cấu trúc
 
 ```text
 gold-forex-tracker/
@@ -31,73 +95,11 @@ gold-forex-tracker/
 ├── processor.py
 ├── seed_data.py
 ├── data/
-├── assets/images/
 ├── tests/
-├── docs/
 ├── requirements.txt
-├── .env.example
-├── .gitignore
 └── README.md
 ```
 
-## Cài đặt
-
-Yêu cầu Python 3.10 trở lên.
-
-```bash
-python -m venv .venv
-```
-
-Windows:
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-macOS/Linux:
-
-```bash
-source .venv/bin/activate
-```
-
-Cài thư viện:
-
-```bash
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-```
-
-## Chạy ứng dụng
-
-Sau khi hoàn thành module giao diện:
-
-```bash
-streamlit run app.py
-```
-
-## Dữ liệu và tính toàn vẹn
-
-- Ghi rõ nguồn và thời điểm thu thập dữ liệu.
-- Không trình bày dữ liệu mô phỏng như dữ liệu thị trường thực tế.
-- Nếu nguồn không cung cấp dữ liệu lịch sử, chỉ lưu các lần thu thập thực tế và ghi nhận giới hạn đó.
-- Không commit API key, mật khẩu hoặc dữ liệu nhạy cảm.
-
-## Kiểm thử
-
-```bash
-python -m pytest
-```
-
-## Đóng góp
-
-Nhóm phát triển nên làm việc trên các nhánh tính năng riêng, kiểm tra thay đổi trước khi merge vào `main`.
-
-## Nhóm thực hiện
+## Đồ án
 
 Đồ án cuối kỳ môn COMP1804 – Python.
-
-- Database & Integration
-- Data Engineering & Processing
-- Streamlit & Visualization
-
-Tên thành viên và phân công chính thức sẽ được cập nhật theo thống nhất của nhóm.
